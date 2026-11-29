@@ -176,6 +176,24 @@
                 <option value="continue">Continuar de onde o vídeo já está tocando</option>
               </select>
             </div>
+            <!-- Transparência / Opacidade do Overlay -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-medium text-slate-300">Transparência da Capa:</label>
+                <span id="cfg-autoplay-opacity-val" class="text-xs font-mono font-bold text-brand-400">30% (Vídeo visível)</span>
+              </div>
+              <input type="range" id="cfg-autoplay-opacity" min="0" max="95" value="30" step="5" oninput="updatePreview()" class="w-full accent-brand-500 bg-slate-800 rounded-lg cursor-pointer h-1.5">
+              <p class="text-[11px] text-slate-500 mt-1">Quanto menor a porcentagem, mais nítido o vídeo fica rodando em segundo plano.</p>
+            </div>
+            <!-- Desfoque (Blur) -->
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Desfoque do Vídeo no Fundo:</label>
+              <select id="cfg-autoplay-blur" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+                <option value="none">Nenhum (Vídeo 100% nítido - Recomendado)</option>
+                <option value="blur-xs">Leve (2px de desfoque)</option>
+                <option value="blur-sm">Médio (4px de desfoque)</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1">Imagem de fundo personalizada (Opcional):</label>
               <input type="text" id="cfg-autoplay-bg" placeholder="URL da imagem (deixe vazio para usar efeito de ondas animadas)" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
@@ -256,8 +274,24 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <div>
+                <span class="text-xs font-medium text-slate-200 block">Ocultar Título e Canal (Zoom/Crop)</span>
+                <span class="text-[11px] text-slate-500 block">Remove o título do vídeo, ícone do canal e botões do YouTube</span>
+              </div>
+              <input type="checkbox" id="cfg-hide-title" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-200 block">Forçar Remoção de Legendas</span>
+                <span class="text-[11px] text-slate-500 block">Desativa legendas automáticas nativas do YouTube</span>
+              </div>
+              <input type="checkbox" id="cfg-disable-cc" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
                 <span class="text-xs font-medium text-slate-200 block">Escudo Anti-Fuga (Bloquear Cliques)</span>
-                <span class="text-[11px] text-slate-500 block">Impede o visitante de clicar no logo do YouTube para fugir</span>
+                <span class="text-[11px] text-slate-500 block">Impede o visitante de clicar no player para fugir pro YouTube</span>
               </div>
               <input type="checkbox" id="cfg-antiescape" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
             </div>
@@ -280,17 +314,37 @@
 
             <div class="flex items-center justify-between">
               <div>
-                <span class="text-xs font-medium text-slate-200 block">Barra de Progresso Fake/Estilizada</span>
+                <span class="text-xs font-medium text-slate-200 block">Barra de Progresso Estilizada</span>
                 <span class="text-[11px] text-slate-500 block">Barra visual inferior customizada</span>
               </div>
               <input type="checkbox" id="cfg-progressbar" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
             </div>
 
-            <div id="progressbar-settings" class="pt-2 border-t border-slate-900 flex items-center justify-between">
-              <span class="text-xs text-slate-400">Cor da Barra de Progresso:</span>
-              <div class="flex items-center gap-2">
-                <input type="color" id="cfg-progressbar-color" value="#8b5cf6" oninput="updatePreview()" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0">
-                <span id="cfg-progressbar-color-val" class="text-xs text-slate-400 uppercase font-mono">#8b5cf6</span>
+            <!-- Detalhes e Velocidade da Barra -->
+            <div id="progressbar-settings" class="pt-3 border-t border-slate-900 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400">Cor da Barra:</span>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="cfg-progressbar-color" value="#8b5cf6" oninput="updatePreview()" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0">
+                  <span id="cfg-progressbar-color-val" class="text-xs text-slate-400 uppercase font-mono">#8b5cf6</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Modo / Velocidade da Barra:</label>
+                <select id="cfg-pb-mode" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
+                  <option value="real">Tempo Real (Sincronizado com a duração do vídeo)</option>
+                  <option value="fake" selected>Acelerada / Simulada (Modo VSL Alta Urgência)</option>
+                </select>
+              </div>
+
+              <div id="pb-fake-settings" class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-medium text-slate-300">Tempo para completar 90% da barra:</label>
+                  <span id="cfg-pb-time-val" class="text-xs font-bold text-brand-400 font-mono">8 min</span>
+                </div>
+                <input type="number" id="cfg-pb-time" value="8" min="1" max="180" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none">
+                <p class="text-[10px] text-slate-500 leading-tight">A barra anda mais rápido gerando urgência de término, e trava em ~92% até o final do vídeo.</p>
               </div>
             </div>
           </div>
@@ -557,6 +611,22 @@
       return null;
     }
 
+    // Disable YouTube Captions
+    function disableCaptions(player) {
+      const disableCc = document.getElementById('cfg-disable-cc').checked;
+      if (!disableCc || !player) return;
+      try {
+        if (player.unloadModule) {
+          player.unloadModule("captions");
+          player.unloadModule("cc");
+        }
+        if (player.setOption) {
+          player.setOption('captions', 'track', {});
+          player.setOption('cc', 'track', {});
+        }
+      } catch (e) {}
+    }
+
     // Initialize YouTube Player
     function onYouTubeIframeAPIReady() {
       initPlayer();
@@ -586,6 +656,8 @@
           rel: 0,
           showinfo: 0,
           iv_load_policy: 3,
+          cc_load_policy: 0,
+          cc_lang_pref: 'none',
           playsinline: 1
         },
         events: {
@@ -597,6 +669,7 @@
 
     function onPlayerReady(event) {
       isYtReady = true;
+      disableCaptions(event.target);
       const autoplayEnabled = document.getElementById('cfg-autoplay-enabled').checked;
       if (autoplayEnabled) {
         event.target.mute();
@@ -611,6 +684,7 @@
     }
 
     function onPlayerStateChange(event) {
+      disableCaptions(event.target);
       if (event.data === YT.PlayerState.PLAYING) {
         isVideoPlaying = true;
         document.getElementById('pause-overlay').classList.add('hidden');
@@ -631,11 +705,28 @@
         const current = ytPlayer.getCurrentTime() || 0;
         const duration = ytPlayer.getDuration() || 1;
 
+        // Force disable CC
+        disableCaptions(ytPlayer);
+
         // Update badge
         document.getElementById('player-time-badge').innerText = `Tempo: ${formatSeconds(current)} / ${formatSeconds(duration)}`;
 
-        // Update progress bar
-        const progressPercent = Math.min((current / duration) * 100, 100);
+        // Update progress bar with speed / fake calculation
+        const pbMode = document.getElementById('cfg-pb-mode').value;
+        let progressPercent = 0;
+        if (pbMode === 'fake') {
+          const fakeMins = parseFloat(document.getElementById('cfg-pb-time').value) || 8;
+          const fakeSec = fakeMins * 60;
+          if (current < fakeSec) {
+            progressPercent = (current / fakeSec) * 90;
+          } else {
+            const overtime = current - fakeSec;
+            const remaining = Math.max(duration - fakeSec, 1);
+            progressPercent = 90 + Math.min((overtime / remaining) * 6, 6);
+          }
+        } else {
+          progressPercent = Math.min((current / duration) * 100, 100);
+        }
         document.getElementById('custom-progressbar-fill').style.width = `${progressPercent}%`;
 
         // Check Pitch Time
@@ -764,7 +855,12 @@
       document.getElementById('ovl-title').innerText = document.getElementById('cfg-autoplay-title').value;
       document.getElementById('ovl-subtitle').innerText = document.getElementById('cfg-autoplay-subtitle').value;
 
-      // Autoplay BG image
+      // Autoplay Overlay Opacity & Blur
+      const opacity = parseInt(document.getElementById('cfg-autoplay-opacity').value) || 30;
+      document.getElementById('cfg-autoplay-opacity-val').innerText = `${opacity}% (Vídeo visível)`;
+      const blur = document.getElementById('cfg-autoplay-blur').value;
+      const blurCss = blur === 'none' ? 'none' : (blur === 'blur-xs' ? 'blur(2px)' : 'blur(4px)');
+      
       const customBg = document.getElementById('cfg-autoplay-bg').value.trim();
       const ovlEl = document.getElementById('autoplay-overlay');
       if (customBg) {
@@ -773,6 +869,32 @@
         ovlEl.style.backgroundPosition = 'center';
       } else {
         ovlEl.style.backgroundImage = 'none';
+        ovlEl.style.backgroundColor = `rgba(10, 15, 30, ${opacity / 100})`;
+      }
+      ovlEl.style.backdropFilter = blurCss;
+      ovlEl.style.webkitBackdropFilter = blurCss;
+
+      // Zoom / Crop to Hide YouTube Title & Channel
+      const hideTitle = document.getElementById('cfg-hide-title').checked;
+      const targetEl = document.getElementById('yt-player-target');
+      if (targetEl) {
+        if (hideTitle) {
+          targetEl.style.position = 'absolute';
+          targetEl.style.top = '-14%';
+          targetEl.style.left = '-6%';
+          targetEl.style.width = '112%';
+          targetEl.style.height = '128%';
+          targetEl.style.transform = 'scale(1.06)';
+          targetEl.style.pointerEvents = 'none';
+        } else {
+          targetEl.style.position = 'absolute';
+          targetEl.style.top = '0';
+          targetEl.style.left = '0';
+          targetEl.style.width = '100%';
+          targetEl.style.height = '100%';
+          targetEl.style.transform = 'none';
+          targetEl.style.pointerEvents = 'auto';
+        }
       }
 
       // Pitch Display
@@ -799,12 +921,20 @@
         document.getElementById('cta-btn-link').classList.remove('animate-cta-pulse');
       }
 
-      // Progress bar
+      // Progress bar mode & speed
       const showPb = document.getElementById('cfg-progressbar').checked;
       const pbColor = document.getElementById('cfg-progressbar-color').value;
       document.getElementById('cfg-progressbar-color-val').innerText = pbColor;
       document.getElementById('custom-progressbar-fill').style.backgroundColor = pbColor;
       document.getElementById('custom-progressbar-container').style.display = showPb ? 'block' : 'none';
+
+      const pbMode = document.getElementById('cfg-pb-mode').value;
+      const pbFakeBox = document.getElementById('pb-fake-settings');
+      if (pbFakeBox) {
+        pbFakeBox.style.display = pbMode === 'fake' ? 'block' : 'none';
+      }
+      const fakeMins = document.getElementById('cfg-pb-time').value;
+      document.getElementById('cfg-pb-time-val').innerText = `${fakeMins} min`;
 
       // Aspect Ratio
       let aspect = document.getElementById('cfg-aspect').value;
@@ -829,7 +959,6 @@
 
       // Border radius
       const radius = document.getElementById('cfg-radius').value;
-      const playerCard = document.getElementById('player-card');
       playerCard.className = `relative w-full mx-auto shadow-2xl shadow-black/80 bg-slate-950 overflow-hidden border border-slate-800 ${radius} transition-all`;
 
       // Anti-escape Shield
@@ -906,6 +1035,12 @@
       const subtitle = document.getElementById('cfg-autoplay-subtitle').value.replace(/"/g, '&quot;');
       const action = document.getElementById('cfg-autoplay-action').value;
       const customBg = document.getElementById('cfg-autoplay-bg').value.trim();
+      const opacity = parseInt(document.getElementById('cfg-autoplay-opacity').value) || 30;
+      const blur = document.getElementById('cfg-autoplay-blur').value;
+      const blurCss = blur === 'none' ? 'none' : (blur === 'blur-xs' ? 'blur(2px)' : 'blur(4px)');
+
+      const hideTitle = document.getElementById('cfg-hide-title').checked;
+      const disableCc = document.getElementById('cfg-disable-cc').checked;
 
       const delayEnabled = document.getElementById('cfg-delay-enabled').checked;
       const min = parseInt(document.getElementById('cfg-delay-min').value) || 0;
@@ -922,6 +1057,10 @@
       const resume = document.getElementById('cfg-resume').checked;
       const progressbar = document.getElementById('cfg-progressbar').checked;
       const pbColor = document.getElementById('cfg-progressbar-color').value;
+      const pbMode = document.getElementById('cfg-pb-mode').value;
+      const pbFakeMins = parseFloat(document.getElementById('cfg-pb-time').value) || 8;
+      const fakeSeconds = pbFakeMins * 60;
+
       let aspect = document.getElementById('cfg-aspect').value;
       if (aspect === 'auto') {
         const url = document.getElementById('cfg-video-url').value;
@@ -945,14 +1084,17 @@
 <div id="${uniqueId}_container" style="width:100%;max-width:${containerMaxWidth};margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="position:relative;width:100%;padding-bottom:${paddingBottom};background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 40px -15px rgba(0,0,0,0.7);">
     
-    <!-- Video Player Instance -->
-    <div id="${uniqueId}_player" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>
+    ${hideTitle ? `<!-- Container com Zoom/Crop para ocultar título e canal do YouTube -->
+    <div style="position:absolute;top:-14%;left:-6%;width:112%;height:128%;transform:scale(1.06);pointer-events:none;">
+      <div id="${uniqueId}_player" style="width:100%;height:100%;"></div>
+    </div>` : `<!-- Video Player Instance -->
+    <div id="${uniqueId}_player" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>`}
 
     ${antiEscape ? `<!-- Escudo Anti-Fuga (Bloqueia cliques diretos no YouTube) -->
     <div id="${uniqueId}_shield" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:10;cursor:pointer;"></div>` : ''}
 
-    ${autoplay ? `<!-- Smart Autoplay Overlay -->
-    <div id="${uniqueId}_overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:20;background:${customBg ? `url('${customBg}') center/cover` : 'rgba(10,15,30,0.85)'};backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;text-align:center;padding:20px;transition:opacity 0.3s ease;">
+    ${autoplay ? `<!-- Smart Autoplay Overlay com Transparência -->
+    <div id="${uniqueId}_overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:20;background:${customBg ? `url('${customBg}') center/cover` : `rgba(10,15,30,${opacity / 100})`};backdrop-filter:${blurCss};-webkit-backdrop-filter:${blurCss};display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;text-align:center;padding:20px;transition:opacity 0.3s ease;">
       <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(124,58,237,0.6);margin-bottom:16px;">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
       </div>
@@ -1015,6 +1157,13 @@
     initTurboPlayer();
   }
 
+  function disableCaptions(p) {
+    ${disableCc ? `try {
+      if (p.unloadModule) { p.unloadModule("captions"); p.unloadModule("cc"); }
+      if (p.setOption) { p.setOption("captions", "track", {}); p.setOption("cc", "track", {}); }
+    } catch(e) {}` : ''}
+  }
+
   function initTurboPlayer() {
     player = new YT.Player('${uniqueId}_player', {
       videoId: '${vid}',
@@ -1028,10 +1177,13 @@
         rel: 0,
         showinfo: 0,
         iv_load_policy: 3,
+        cc_load_policy: 0,
+        cc_lang_pref: 'none',
         playsinline: 1
       },
       events: {
         onReady: function(e) {
+          disableCaptions(e.target);
           ${resume ? `var saved = localStorage.getItem(resumeStorageKey);
           if (saved && parseFloat(saved) > 5) {
             e.target.seekTo(parseFloat(saved));
@@ -1040,6 +1192,7 @@
           startLoop();
         },
         onStateChange: function(e) {
+          disableCaptions(e.target);
           var pauseEl = document.getElementById('${uniqueId}_pause');
           if (pauseEl) {
             if (e.data === 2 && !isMuted) {
@@ -1087,12 +1240,23 @@
       if (!player || !player.getCurrentTime) return;
       var cur = player.getCurrentTime();
       var dur = player.getDuration() || 1;
+      disableCaptions(player);
 
       ${resume ? `if (cur > 0) { localStorage.setItem(resumeStorageKey, cur); }` : ''}
 
       var bar = document.getElementById('${uniqueId}_bar');
       if (bar) {
-        bar.style.width = ((cur / dur) * 100) + '%';
+        var progress = 0;
+        ${pbMode === 'fake' ? `
+        var fakeSec = ${fakeSeconds};
+        if (cur < fakeSec) {
+          progress = (cur / fakeSec) * 90;
+        } else {
+          var rem = Math.max(dur - fakeSec, 1);
+          progress = 90 + Math.min(((cur - fakeSec) / rem) * 6, 6);
+        }` : `
+        progress = (cur / dur) * 100;`}
+        bar.style.width = Math.min(progress, 100) + '%';
       }
 
       ${delayEnabled ? `if (cur >= pitchSeconds && !pitchShown) {
@@ -1142,6 +1306,10 @@
         autoplay: document.getElementById('cfg-autoplay-enabled').checked,
         autoplayTitle: document.getElementById('cfg-autoplay-title').value,
         autoplaySubtitle: document.getElementById('cfg-autoplay-subtitle').value,
+        autoplayOpacity: document.getElementById('cfg-autoplay-opacity').value,
+        autoplayBlur: document.getElementById('cfg-autoplay-blur').value,
+        hideTitle: document.getElementById('cfg-hide-title').checked,
+        disableCc: document.getElementById('cfg-disable-cc').checked,
         delayEnabled: document.getElementById('cfg-delay-enabled').checked,
         min: document.getElementById('cfg-delay-min').value,
         sec: document.getElementById('cfg-delay-sec').value,
@@ -1152,7 +1320,9 @@
         antiescape: document.getElementById('cfg-antiescape').checked,
         customPause: document.getElementById('cfg-custom-pause').checked,
         progressbar: document.getElementById('cfg-progressbar').checked,
-        pbColor: document.getElementById('cfg-progressbar-color').value
+        pbColor: document.getElementById('cfg-progressbar-color').value,
+        pbMode: document.getElementById('cfg-pb-mode').value,
+        pbTime: document.getElementById('cfg-pb-time').value
       };
 
       savedProjects.unshift(project);
@@ -1192,6 +1362,10 @@
       document.getElementById('cfg-autoplay-enabled').checked = p.autoplay;
       document.getElementById('cfg-autoplay-title').value = p.autoplayTitle;
       document.getElementById('cfg-autoplay-subtitle').value = p.autoplaySubtitle;
+      if (p.autoplayOpacity !== undefined) document.getElementById('cfg-autoplay-opacity').value = p.autoplayOpacity;
+      if (p.autoplayBlur !== undefined) document.getElementById('cfg-autoplay-blur').value = p.autoplayBlur;
+      if (p.hideTitle !== undefined) document.getElementById('cfg-hide-title').checked = p.hideTitle;
+      if (p.disableCc !== undefined) document.getElementById('cfg-disable-cc').checked = p.disableCc;
       document.getElementById('cfg-delay-enabled').checked = p.delayEnabled;
       document.getElementById('cfg-delay-min').value = p.min;
       document.getElementById('cfg-delay-sec').value = p.sec;
@@ -1203,6 +1377,8 @@
       document.getElementById('cfg-custom-pause').checked = p.customPause;
       document.getElementById('cfg-progressbar').checked = p.progressbar;
       document.getElementById('cfg-progressbar-color').value = p.pbColor;
+      if (p.pbMode !== undefined) document.getElementById('cfg-pb-mode').value = p.pbMode;
+      if (p.pbTime !== undefined) document.getElementById('cfg-pb-time').value = p.pbTime;
 
       setSidebarTab('settings');
       onVideoUrlChange();
