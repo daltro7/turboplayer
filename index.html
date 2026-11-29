@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TurboPlayer VSL Studio - Gerador de Player de Alta Conversão</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              accent: '#06b6d4'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Pulse animation for CTA */
+    @keyframes ctaPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 25px 8px rgba(34, 197, 94, 0.35);
+      }
+    }
+    .animate-cta-pulse {
+      animation: ctaPulse 2s infinite ease-in-out;
+    }
+
+    /* Audio wave animation */
+    @keyframes soundWave {
+      0%, 100% { height: 6px; }
+      50% { height: 26px; }
+    }
+    .wave-bar {
+      animation: soundWave 1.2s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.3s; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-4 lg:px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-brand-500/25">
+        <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">TurboPlayer Studio</h1>
+          <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30">VSL Pro</span>
+        </div>
+        <p class="text-xs text-slate-400">Transforme qualquer vídeo em um player de alta conversão</p>
+      </div>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2">
+      <button id="btn-save-project" onclick="saveProject()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
+        <span>Salvar Configuração</span>
+      </button>
+
+      <button onclick="switchTab('embed')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white text-xs font-semibold shadow-md shadow-brand-600/25 transition">
+        <i data-lucide="code-2" class="w-4 h-4"></i>
+        <span>Gerar Código Embed</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- LEFT SIDEBAR: CONFIGURATIONS (Scrollable) -->
+    <aside class="w-full lg:w-[460px] bg-slate-900 border-r border-slate-800 flex flex-col h-[calc(100vh-61px)] overflow-y-auto">
+      
+      <!-- Tabs Navigation within Sidebar -->
+      <div class="p-4 border-b border-slate-800 bg-slate-900/50 sticky top-0 z-20 backdrop-blur">
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-medium">
+          <button onclick="setSidebarTab('settings')" id="tab-btn-settings" class="flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition bg-brand-600 text-white">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+            Personalizações
+          </button>
+          <button onclick="setSidebarTab('saved')" id="tab-btn-saved" class="flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white">
+            <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+            Meus Projetos (<span id="saved-count">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: SETTINGS CONTROLS -->
+      <div id="sidebar-tab-settings" class="p-4 space-y-6">
+
+        <!-- 1. VIDEO SOURCE -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-brand-400 font-semibold text-sm">
+            <i data-lucide="video" class="w-4 h-4"></i>
+            <h3>1. Origem do Vídeo</h3>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Link do YouTube ou MP4:</label>
+            <div class="relative">
+              <input type="text" id="cfg-video-url" value="https://www.youtube.com/watch?v=dQw4w9WgXcQ" placeholder="Ex: https://youtu.be/... ou https://.../video.mp4" oninput="onVideoUrlChange()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 pr-8">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-slate-500 absolute right-3 top-3"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Suporta links normais do YouTube, links curtos (`youtu.be`), Shorts ou arquivos `.mp4` diretos.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Nome do Projeto:</label>
+            <input type="text" id="cfg-project-name" value="Minha VSL de Vendas #1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+          </div>
+        </div>
+
+        <!-- 2. SMART AUTOPLAY -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-brand-400 font-semibold text-sm">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <h3>2. Smart AutoPlay (Estilo VTurb)</h3>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="cfg-autoplay-enabled" checked onchange="updatePreview()" class="sr-only peer">
+              <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>
+            </label>
+          </div>
+          <p class="text-xs text-slate-400">Inicia mudo automaticamente e mostra uma chamada irresistível para o visitante ativar o som.</p>
+
+          <div id="autoplay-options" class="space-y-3 pt-2 border-t border-slate-900">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Título da Capa:</label>
+              <input type="text" id="cfg-autoplay-title" value="SEU VÍDEO JÁ COMEÇOU!" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Subtítulo de Chamada:</label>
+              <input type="text" id="cfg-autoplay-subtitle" value="Clique para ouvir o áudio" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Ação ao clicar na capa:</label>
+              <select id="cfg-autoplay-action" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+                <option value="restart">Reiniciar vídeo do segundo 0 (Recomendado para VSL)</option>
+                <option value="continue">Continuar de onde o vídeo já está tocando</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Imagem de fundo personalizada (Opcional):</label>
+              <input type="text" id="cfg-autoplay-bg" placeholder="URL da imagem (deixe vazio para usar efeito de ondas animadas)" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. BOTÃO COM DELAY (PITCH TIME) -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+              <h3>3. Botão de Compra com Delay (Pitch)</h3>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="cfg-delay-enabled" checked onchange="updatePreview()" class="sr-only peer">
+              <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+          <p class="text-xs text-slate-400">O botão só aparece quando o vídeo chega no momento da oferta (pitch de vendas).</p>
+
+          <div id="delay-options" class="space-y-3 pt-2 border-t border-slate-900">
+            <!-- Time Input -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Minutos:</label>
+                <input type="number" id="cfg-delay-min" min="0" max="180" value="0" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Segundos:</label>
+                <input type="number" id="cfg-delay-sec" min="0" max="59" value="10" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">No exemplo acima: o botão surgirá aos <span id="display-pitch-time" class="text-emerald-400 font-bold">00:10</span> do vídeo.</p>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Texto Principal do Botão:</label>
+              <input type="text" id="cfg-btn-text" value="QUERO GARANTIR MINHA VAGA AGORA!" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Subtítulo / Selo de Garantia:</label>
+              <input type="text" id="cfg-btn-sub" value="Compra 100% Segura • Acesso Imediato • 7 Dias de Garantia" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Link de Checkout / Redirecionamento:</label>
+              <input type="text" id="cfg-btn-url" value="https://pay.kiwify.com.br/exemplo" oninput="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <!-- Botão Cor e Estilo -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Cor do Botão:</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="cfg-btn-color" value="#22c55e" oninput="updatePreview()" class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0">
+                  <span id="cfg-btn-color-val" class="text-xs text-slate-400 uppercase font-mono">#22c55e</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Efeito de Animação:</label>
+                <select id="cfg-btn-anim" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                  <option value="pulse">Pulsar (Mais conversão)</option>
+                  <option value="none">Estático</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. CONTROLES E ANTI-FUGA -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <h3>4. Anti-Fuga do YouTube & Controles</h3>
+          </div>
+          
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-200 block">Escudo Anti-Fuga (Bloquear Cliques)</span>
+                <span class="text-[11px] text-slate-500 block">Impede o visitante de clicar no logo do YouTube para fugir</span>
+              </div>
+              <input type="checkbox" id="cfg-antiescape" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-200 block">Tela de Pausa Personalizada</span>
+                <span class="text-[11px] text-slate-500 block">Ao clicar no vídeo, exibe botão "Continuar assistindo"</span>
+              </div>
+              <input type="checkbox" id="cfg-custom-pause" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-200 block">Lembrar Onde Parou (Resume)</span>
+                <span class="text-[11px] text-slate-500 block">Retoma do mesmo segundo se atualizar a página</span>
+              </div>
+              <input type="checkbox" id="cfg-resume" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-medium text-slate-200 block">Barra de Progresso Fake/Estilizada</span>
+                <span class="text-[11px] text-slate-500 block">Barra visual inferior customizada</span>
+              </div>
+              <input type="checkbox" id="cfg-progressbar" checked onchange="updatePreview()" class="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0">
+            </div>
+
+            <div id="progressbar-settings" class="pt-2 border-t border-slate-900 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Cor da Barra de Progresso:</span>
+              <div class="flex items-center gap-2">
+                <input type="color" id="cfg-progressbar-color" value="#8b5cf6" oninput="updatePreview()" class="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-0">
+                <span id="cfg-progressbar-color-val" class="text-xs text-slate-400 uppercase font-mono">#8b5cf6</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. DESIGN & APARÊNCIA -->
+        <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800/80 shadow-sm space-y-3">
+          <div class="flex items-center gap-2 text-purple-400 font-semibold text-sm">
+            <i data-lucide="palette" class="w-4 h-4"></i>
+            <h3>5. Design & Proporção</h3>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Formato:</label>
+              <select id="cfg-aspect" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
+                <option value="16-9">16:9 (Horizontal / Padrão)</option>
+                <option value="9-16">9:16 (Vertical / Reels VSL)</option>
+                <option value="4-3">4:3 (Quadrado Clássico)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Arredondamento:</label>
+              <select id="cfg-radius" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
+                <option value="rounded-2xl">20px (Moderno)</option>
+                <option value="rounded-xl">12px (Suave)</option>
+                <option value="rounded-none">0px (Reto)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: SAVED PROJECTS -->
+      <div id="sidebar-tab-saved" class="p-4 space-y-3 hidden">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+          <h4 class="text-xs font-semibold text-slate-300">Projetos Salvos</h4>
+          <button onclick="clearAllProjects()" class="text-[11px] text-rose-400 hover:text-rose-300 transition">Excluir todos</button>
+        </div>
+        <div id="saved-projects-list" class="space-y-2">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE: PREVIEW & CODE MODES -->
+    <main class="flex-1 flex flex-col bg-slate-950 overflow-y-auto">
+      
+      <!-- SUB HEADER: PREVIEW TOOLBAR & SIMULATION CONTROLS -->
+      <div class="border-b border-slate-800 bg-slate-900/40 p-3 px-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Preview em Tempo Real
+          </span>
+          <span id="player-time-badge" class="text-xs font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">
+            Tempo: 00:00 / 00:00
+          </span>
+        </div>
+
+        <!-- Simulation Buttons -->
+        <div class="flex items-center gap-2">
+          <button onclick="simulatePitchNow()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Simular Pitch Agora</span>
+          </button>
+
+          <button onclick="restartPreview()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reiniciar Vídeo</span>
+          </button>
+
+          <div class="h-4 w-px bg-slate-800 mx-1"></div>
+
+          <!-- Screen view mode selector -->
+          <div class="flex bg-slate-900 rounded-lg p-0.5 border border-slate-800">
+            <button onclick="setViewport('desktop')" id="vp-desktop" class="p-1 rounded text-white bg-slate-800"><i data-lucide="monitor" class="w-3.5 h-3.5"></i></button>
+            <button onclick="setViewport('tablet')" id="vp-tablet" class="p-1 rounded text-slate-400 hover:text-white"><i data-lucide="tablet" class="w-3.5 h-3.5"></i></button>
+            <button onclick="setViewport('mobile')" id="vp-mobile" class="p-1 rounded text-slate-400 hover:text-white"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKSPACE TABS VIEW (LIVE PREVIEW vs EMBED CODE) -->
+      <div class="p-6 flex-1 flex flex-col items-center justify-start">
+        
+        <!-- VIEW 1: LIVE PREVIEW CONTAINER -->
+        <div id="view-preview" class="w-full max-w-4xl transition-all duration-300 space-y-6">
+          
+          <!-- Notice alert -->
+          <div class="bg-brand-500/10 border border-brand-500/20 text-brand-300 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-brand-400 flex-shrink-0"></i>
+              <span>Teste clicando no player abaixo: ele simula o comportamento real que seu cliente verá na página de vendas!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+
+          <!-- VIDEO PLAYER CARD -->
+          <div id="player-card" class="relative w-full mx-auto shadow-2xl shadow-black/80 bg-slate-950 overflow-hidden border border-slate-800 rounded-2xl transition-all">
+            
+            <!-- Video Container (Aspect Ratio) -->
+            <div id="video-wrapper" class="relative w-full pb-[56.25%] overflow-hidden bg-black select-none">
+              
+              <!-- 1. The YouTube IFrame Target or HTML5 Video -->
+              <div id="yt-player-target" class="absolute top-0 left-0 w-full h-full pointer-events-auto"></div>
+
+              <!-- 2. Transparent Shield Overlay (Anti-YouTube clicks) -->
+              <div id="shield-overlay" class="absolute top-0 left-0 w-full h-full z-10 cursor-pointer" onclick="handleShieldClick()"></div>
+
+              <!-- 3. Smart Autoplay Overlay (Cover) -->
+              <div id="autoplay-overlay" class="absolute top-0 left-0 w-full h-full z-20 cursor-pointer bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 transition-opacity duration-300" onclick="handleAutoplayClick()">
+                <div class="relative mb-5 flex items-center justify-center">
+                  <!-- Pulsing background glow -->
+                  <div class="absolute w-24 h-24 rounded-full bg-brand-500/30 animate-ping"></div>
+                  <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-brand-600 to-cyan-500 flex items-center justify-center shadow-xl shadow-brand-500/40 relative z-10 transform group-hover:scale-105 transition">
+                    <i data-lucide="volume-2" class="w-9 h-9 text-white"></i>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 mb-3">
+                  <div class="w-1 bg-brand-400 rounded-full wave-bar"></div>
+                  <div class="w-1 bg-brand-400 rounded-full wave-bar"></div>
+                  <div class="w-1 bg-brand-400 rounded-full wave-bar"></div>
+                  <div class="w-1 bg-brand-400 rounded-full wave-bar"></div>
+                  <div class="w-1 bg-brand-400 rounded-full wave-bar"></div>
+                </div>
+
+                <h2 id="ovl-title" class="text-xl md:text-2xl font-black text-white tracking-tight uppercase mb-1">SEU VÍDEO JÁ COMEÇOU!</h2>
+                <p id="ovl-subtitle" class="text-sm font-medium text-brand-300">Clique para ouvir o áudio</p>
+              </div>
+
+              <!-- 4. Custom Pause Overlay -->
+              <div id="pause-overlay" class="absolute top-0 left-0 w-full h-full z-30 cursor-pointer bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 hidden transition-opacity duration-300" onclick="handlePauseClick()">
+                <div class="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mb-3 shadow-lg hover:scale-110 transition">
+                  <i data-lucide="play" class="w-8 h-8 text-white fill-white ml-1"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-1">Vídeo Pausado</h3>
+                <p class="text-xs text-slate-300">Clique em qualquer lugar para continuar assistindo</p>
+              </div>
+
+              <!-- 5. Fake Progress Bar -->
+              <div id="custom-progressbar-container" class="absolute bottom-0 left-0 w-full h-1.5 bg-slate-800/80 z-20 overflow-hidden pointer-events-none">
+                <div id="custom-progressbar-fill" class="h-full bg-brand-500 w-0 transition-all duration-300"></div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- DELAYED CTA BUTTON (PITCH) -->
+          <div id="cta-container" class="w-full max-w-xl mx-auto text-center transition-all duration-500 transform opacity-0 translate-y-4 pointer-events-none">
+            <a id="cta-btn-link" href="#" target="_blank" class="inline-block w-full py-4 px-8 rounded-2xl text-white font-extrabold text-base md:text-lg uppercase tracking-wide shadow-xl transition-transform cursor-pointer animate-cta-pulse" style="background-color: #22c55e;">
+              <span id="cta-btn-text">QUERO GARANTIR MINHA VAGA AGORA!</span>
+            </a>
+            <p id="cta-btn-sub" class="text-xs text-slate-400 mt-2 font-medium">Compra 100% Segura • Acesso Imediato • 7 Dias de Garantia</p>
+          </div>
+
+        </div>
+
+        <!-- VIEW 2: EMBED CODE GENERATOR & INSTRUCTIONS -->
+        <div id="view-embed" class="w-full max-w-4xl space-y-6 hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="code" class="w-5 h-5 text-brand-400"></i>
+                Código de Incorporação (Embed)
+              </h2>
+              <p class="text-xs text-slate-400">Copie e cole esse código no WordPress (Elementor), Kiwify, Hotmart, Webflow ou qualquer página HTML.</p>
+            </div>
+            <button onclick="copyEmbedCode()" id="btn-copy-code" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-500/25 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span id="btn-copy-text">Copiar Código Completo</span>
+            </button>
+          </div>
+
+          <!-- Code box -->
+          <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+              <span class="font-mono text-[11px] text-brand-400">turboplayer-vsl.html (Autocontido • HTML + CSS + JS)</span>
+              <span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400">Sem dependências pesadas</span>
+            </div>
+            <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto max-h-[500px] leading-relaxed"><code id="embed-code-content">Gerando código...</code></pre>
+          </div>
+
+          <!-- How to Use Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
+              <div class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs mb-2">1</div>
+              <h4 class="text-xs font-bold text-white mb-1">WordPress / Elementor</h4>
+              <p class="text-[11px] text-slate-400">Arraste o widget <strong>HTML</strong> do Elementor para a sua página e cole o código gerado diretamente dentro dele.</p>
+            </div>
+
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
+              <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs mb-2">2</div>
+              <h4 class="text-xs font-bold text-white mb-1">Kiwify / Hotmart</h4>
+              <p class="text-[11px] text-slate-400">Em páginas de produto ou construtores de página externos, adicione um bloco de código HTML personalizado.</p>
+            </div>
+
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
+              <div class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-xs mb-2">3</div>
+              <h4 class="text-xs font-bold text-white mb-1">Página HTML Própria</h4>
+              <p class="text-[11px] text-slate-400">Basta colar o código dentro da tag <code>&lt;body&gt;</code> onde você quer que o vídeo e o botão apareçam.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300">
+    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+    <span id="toast-message" class="text-xs font-medium">Ação realizada com sucesso!</span>
+  </div>
+
+  <!-- YouTube IFrame API Script -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <!-- APP ENGINE JAVASCRIPT -->
+  <script>
+    // State
+    let ytPlayer = null;
+    let isYtReady = false;
+    let currentVideoId = "dQw4w9WgXcQ";
+    let isVideoPlaying = false;
+    let isMuted = true;
+    let pitchReached = false;
+    let monitorInterval = null;
+    let savedProjects = [];
+
+    // Parse YouTube URL to Video ID
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      url = url.trim();
+      
+      // Direct ID
+      if (/^[a-zA-Z0-9_-]{11}$/.test(url)) {
+        return url;
+      }
+      
+      // youtu.be/ID
+      let match = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+      if (match) return match[1];
+
+      // youtube.com/watch?v=ID
+      match = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+      if (match) return match[1];
+
+      // youtube.com/embed/ID
+      match = url.match(/embed\/([a-zA-Z0-9_-]{11})/);
+      if (match) return match[1];
+
+      // youtube.com/shorts/ID
+      match = url.match(/shorts\/([a-zA-Z0-9_-]{11})/);
+      if (match) return match[1];
+
+      return null;
+    }
+
+    // Initialize YouTube Player
+    function onYouTubeIframeAPIReady() {
+      initPlayer();
+    }
+
+    function initPlayer() {
+      const vid = extractYouTubeId(document.getElementById('cfg-video-url').value) || "dQw4w9WgXcQ";
+      currentVideoId = vid;
+
+      const target = document.getElementById('yt-player-target');
+      target.innerHTML = '';
+      const playerDiv = document.createElement('div');
+      playerDiv.id = 'yt-embedded-instance';
+      target.appendChild(playerDiv);
+
+      ytPlayer = new YT.Player('yt-embedded-instance', {
+        width: '100%',
+        height: '100%',
+        videoId: currentVideoId,
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          modestbranding: 1,
+          rel: 0,
+          showinfo: 0,
+          iv_load_policy: 3,
+          playsinline: 1
+        },
+        events: {
+          onReady: onPlayerReady,
+          onStateChange: onPlayerStateChange
+        }
+      });
+    }
+
+    function onPlayerReady(event) {
+      isYtReady = true;
+      const autoplayEnabled = document.getElementById('cfg-autoplay-enabled').checked;
+      if (autoplayEnabled) {
+        event.target.mute();
+        event.target.playVideo();
+        isMuted = true;
+        document.getElementById('autoplay-overlay').style.display = 'flex';
+      } else {
+        document.getElementById('autoplay-overlay').style.display = 'none';
+      }
+
+      startProgressMonitor();
+    }
+
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING) {
+        isVideoPlaying = true;
+        document.getElementById('pause-overlay').classList.add('hidden');
+      } else if (event.data === YT.PlayerState.PAUSED) {
+        isVideoPlaying = false;
+        const customPause = document.getElementById('cfg-custom-pause').checked;
+        if (customPause && !isMuted) {
+          document.getElementById('pause-overlay').classList.remove('hidden');
+        }
+      }
+    }
+
+    function startProgressMonitor() {
+      if (monitorInterval) clearInterval(monitorInterval);
+      monitorInterval = setInterval(() => {
+        if (!ytPlayer || !ytPlayer.getCurrentTime) return;
+
+        const current = ytPlayer.getCurrentTime() || 0;
+        const duration = ytPlayer.getDuration() || 1;
+
+        // Update badge
+        document.getElementById('player-time-badge').innerText = `Tempo: ${formatSeconds(current)} / ${formatSeconds(duration)}`;
+
+        // Update progress bar
+        const progressPercent = Math.min((current / duration) * 100, 100);
+        document.getElementById('custom-progressbar-fill').style.width = `${progressPercent}%`;
+
+        // Check Pitch Time
+        const delayEnabled = document.getElementById('cfg-delay-enabled').checked;
+        if (delayEnabled) {
+          const min = parseInt(document.getElementById('cfg-delay-min').value) || 0;
+          const sec = parseInt(document.getElementById('cfg-delay-sec').value) || 0;
+          const targetPitch = (min * 60) + sec;
+
+          if (current >= targetPitch && !pitchReached) {
+            triggerPitchReveal();
+          }
+        }
+      }, 350);
+    }
+
+    function formatSeconds(sec) {
+      sec = Math.floor(sec);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // User Interactivity Handlers
+    function handleAutoplayClick() {
+      if (!ytPlayer) return;
+      
+      const action = document.getElementById('cfg-autoplay-action').value;
+      if (action === 'restart') {
+        ytPlayer.seekTo(0);
+      }
+      ytPlayer.unMute();
+      ytPlayer.setVolume(100);
+      ytPlayer.playVideo();
+      isMuted = false;
+
+      // Animate overlay hide
+      const ovl = document.getElementById('autoplay-overlay');
+      ovl.classList.add('opacity-0');
+      setTimeout(() => {
+        ovl.style.display = 'none';
+        ovl.classList.remove('opacity-0');
+      }, 300);
+    }
+
+    function handleShieldClick() {
+      if (!ytPlayer) return;
+      const customPause = document.getElementById('cfg-custom-pause').checked;
+      if (!customPause) return;
+
+      if (isVideoPlaying) {
+        ytPlayer.pauseVideo();
+        document.getElementById('pause-overlay').classList.remove('hidden');
+      } else {
+        ytPlayer.playVideo();
+        document.getElementById('pause-overlay').classList.add('hidden');
+      }
+    }
+
+    function handlePauseClick() {
+      if (!ytPlayer) return;
+      ytPlayer.playVideo();
+      document.getElementById('pause-overlay').classList.add('hidden');
+    }
+
+    function simulatePitchNow() {
+      triggerPitchReveal();
+      showToast("Pitch disparado! O botão de compra agora está visível.");
+    }
+
+    function triggerPitchReveal() {
+      pitchReached = true;
+      const cta = document.getElementById('cta-container');
+      cta.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      cta.classList.add('opacity-100', 'translate-y-0');
+    }
+
+    function restartPreview() {
+      pitchReached = false;
+      const cta = document.getElementById('cta-container');
+      cta.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      cta.classList.remove('opacity-100', 'translate-y-0');
+
+      if (ytPlayer && ytPlayer.seekTo) {
+        ytPlayer.seekTo(0);
+        const autoplay = document.getElementById('cfg-autoplay-enabled').checked;
+        if (autoplay) {
+          ytPlayer.mute();
+          isMuted = true;
+          document.getElementById('autoplay-overlay').style.display = 'flex';
+        }
+        ytPlayer.playVideo();
+      }
+      showToast("Player reiniciado!");
+    }
+
+    function onVideoUrlChange() {
+      const url = document.getElementById('cfg-video-url').value;
+      const id = extractYouTubeId(url);
+      if (id && id !== currentVideoId) {
+        currentVideoId = id;
+        initPlayer();
+        updatePreview();
+      }
+    }
+
+    // Dynamic UI Updates based on Config
+    function updatePreview() {
+      // 1. Text overlays
+      document.getElementById('ovl-title').innerText = document.getElementById('cfg-autoplay-title').value;
+      document.getElementById('ovl-subtitle').innerText = document.getElementById('cfg-autoplay-subtitle').value;
+
+      // Autoplay BG image
+      const customBg = document.getElementById('cfg-autoplay-bg').value.trim();
+      const ovlEl = document.getElementById('autoplay-overlay');
+      if (customBg) {
+        ovlEl.style.backgroundImage = `url('${customBg}')`;
+        ovlEl.style.backgroundSize = 'cover';
+        ovlEl.style.backgroundPosition = 'center';
+      } else {
+        ovlEl.style.backgroundImage = 'none';
+      }
+
+      // Pitch Display
+      const min = String(document.getElementById('cfg-delay-min').value).padStart(2, '0');
+      const sec = String(document.getElementById('cfg-delay-sec').value).padStart(2, '0');
+      document.getElementById('display-pitch-time').innerText = `${min}:${sec}`;
+
+      // CTA Button
+      const btnText = document.getElementById('cfg-btn-text').value;
+      const btnSub = document.getElementById('cfg-btn-sub').value;
+      const btnUrl = document.getElementById('cfg-btn-url').value;
+      const btnColor = document.getElementById('cfg-btn-color').value;
+      const btnAnim = document.getElementById('cfg-btn-anim').value;
+
+      document.getElementById('cfg-btn-color-val').innerText = btnColor;
+      document.getElementById('cta-btn-text').innerText = btnText;
+      document.getElementById('cta-btn-sub').innerText = btnSub;
+      document.getElementById('cta-btn-link').href = btnUrl;
+      document.getElementById('cta-btn-link').style.backgroundColor = btnColor;
+
+      if (btnAnim === 'pulse') {
+        document.getElementById('cta-btn-link').classList.add('animate-cta-pulse');
+      } else {
+        document.getElementById('cta-btn-link').classList.remove('animate-cta-pulse');
+      }
+
+      // Progress bar
+      const showPb = document.getElementById('cfg-progressbar').checked;
+      const pbColor = document.getElementById('cfg-progressbar-color').value;
+      document.getElementById('cfg-progressbar-color-val').innerText = pbColor;
+      document.getElementById('custom-progressbar-fill').style.backgroundColor = pbColor;
+      document.getElementById('custom-progressbar-container').style.display = showPb ? 'block' : 'none';
+
+      // Aspect Ratio
+      const aspect = document.getElementById('cfg-aspect').value;
+      const wrapper = document.getElementById('video-wrapper');
+      if (aspect === '16-9') {
+        wrapper.className = 'relative w-full pb-[56.25%] overflow-hidden bg-black select-none';
+      } else if (aspect === '9-16') {
+        wrapper.className = 'relative w-full pb-[177.77%] max-w-[340px] mx-auto overflow-hidden bg-black select-none';
+      } else if (aspect === '4-3') {
+        wrapper.className = 'relative w-full pb-[75%] overflow-hidden bg-black select-none';
+      }
+
+      // Border radius
+      const radius = document.getElementById('cfg-radius').value;
+      const playerCard = document.getElementById('player-card');
+      playerCard.className = `relative w-full mx-auto shadow-2xl shadow-black/80 bg-slate-950 overflow-hidden border border-slate-800 ${radius} transition-all`;
+
+      // Anti-escape Shield
+      const antiEscape = document.getElementById('cfg-antiescape').checked;
+      document.getElementById('shield-overlay').style.display = antiEscape ? 'block' : 'none';
+
+      // Regenerate embed code
+      generateEmbedCode();
+    }
+
+    // Viewport Mode
+    function setViewport(mode) {
+      const container = document.getElementById('view-preview');
+      const btnD = document.getElementById('vp-desktop');
+      const btnT = document.getElementById('vp-tablet');
+      const btnM = document.getElementById('vp-mobile');
+
+      [btnD, btnT, btnM].forEach(b => {
+        b.className = 'p-1 rounded text-slate-400 hover:text-white';
+      });
+
+      if (mode === 'desktop') {
+        container.style.maxWidth = '56rem'; // max-w-4xl
+        btnD.className = 'p-1 rounded text-white bg-slate-800';
+      } else if (mode === 'tablet') {
+        container.style.maxWidth = '42rem'; // max-w-2xl
+        btnT.className = 'p-1 rounded text-white bg-slate-800';
+      } else if (mode === 'mobile') {
+        container.style.maxWidth = '24rem'; // max-w-sm
+        btnM.className = 'p-1 rounded text-white bg-slate-800';
+      }
+    }
+
+    // Tab Switching
+    function setSidebarTab(tab) {
+      const btnSet = document.getElementById('tab-btn-settings');
+      const btnSav = document.getElementById('tab-btn-saved');
+      const divSet = document.getElementById('sidebar-tab-settings');
+      const divSav = document.getElementById('sidebar-tab-saved');
+
+      if (tab === 'settings') {
+        btnSet.className = 'flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition bg-brand-600 text-white';
+        btnSav.className = 'flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white';
+        divSet.classList.remove('hidden');
+        divSav.classList.add('hidden');
+      } else {
+        btnSav.className = 'flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition bg-brand-600 text-white';
+        btnSet.className = 'flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-white';
+        divSav.classList.remove('hidden');
+        divSet.classList.add('hidden');
+        renderSavedProjects();
+      }
+    }
+
+    function switchTab(view) {
+      const viewP = document.getElementById('view-preview');
+      const viewE = document.getElementById('view-embed');
+
+      if (view === 'embed') {
+        generateEmbedCode();
+        viewP.classList.add('hidden');
+        viewE.classList.remove('hidden');
+      } else {
+        viewP.classList.remove('hidden');
+        viewE.classList.add('hidden');
+      }
+    }
+
+    // Embed Code Generator (Autonomous, clean HTML+CSS+JS)
+    function generateEmbedCode() {
+      const vid = extractYouTubeId(document.getElementById('cfg-video-url').value) || "dQw4w9WgXcQ";
+      const autoplay = document.getElementById('cfg-autoplay-enabled').checked;
+      const title = document.getElementById('cfg-autoplay-title').value.replace(/"/g, '&quot;');
+      const subtitle = document.getElementById('cfg-autoplay-subtitle').value.replace(/"/g, '&quot;');
+      const action = document.getElementById('cfg-autoplay-action').value;
+      const customBg = document.getElementById('cfg-autoplay-bg').value.trim();
+
+      const delayEnabled = document.getElementById('cfg-delay-enabled').checked;
+      const min = parseInt(document.getElementById('cfg-delay-min').value) || 0;
+      const sec = parseInt(document.getElementById('cfg-delay-sec').value) || 0;
+      const pitchSeconds = (min * 60) + sec;
+      const btnText = document.getElementById('cfg-btn-text').value.replace(/"/g, '&quot;');
+      const btnSub = document.getElementById('cfg-btn-sub').value.replace(/"/g, '&quot;');
+      const btnUrl = document.getElementById('cfg-btn-url').value;
+      const btnColor = document.getElementById('cfg-btn-color').value;
+      const btnAnim = document.getElementById('cfg-btn-anim').value;
+
+      const antiEscape = document.getElementById('cfg-antiescape').checked;
+      const customPause = document.getElementById('cfg-custom-pause').checked;
+      const resume = document.getElementById('cfg-resume').checked;
+      const progressbar = document.getElementById('cfg-progressbar').checked;
+      const pbColor = document.getElementById('cfg-progressbar-color').value;
+      const aspect = document.getElementById('cfg-aspect').value;
+      const paddingBottom = aspect === '9-16' ? '177.77%' : (aspect === '4-3' ? '75%' : '56.25%');
+
+      const uniqueId = 'tp_' + Math.random().toString(36).substring(2, 8);
+
+      const code = `<!-- INÍCIO DO TURBOPLAYER VSL -->
+<div id="${uniqueId}_container" style="width:100%;max-width:850px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="position:relative;width:100%;padding-bottom:${paddingBottom};background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 40px -15px rgba(0,0,0,0.7);">
+    
+    <!-- Video Player Instance -->
+    <div id="${uniqueId}_player" style="position:absolute;top:0;left:0;width:100%;height:100%;"></div>
+
+    ${antiEscape ? `<!-- Escudo Anti-Fuga (Bloqueia cliques diretos no YouTube) -->
+    <div id="${uniqueId}_shield" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:10;cursor:pointer;"></div>` : ''}
+
+    ${autoplay ? `<!-- Smart Autoplay Overlay -->
+    <div id="${uniqueId}_overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:20;background:${customBg ? `url('${customBg}') center/cover` : 'rgba(10,15,30,0.85)'};backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;text-align:center;padding:20px;transition:opacity 0.3s ease;">
+      <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(124,58,237,0.6);margin-bottom:16px;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+      </div>
+      <h3 style="font-size:22px;font-weight:900;margin:0 0 6px 0;letter-spacing:-0.5px;text-transform:uppercase;">${title}</h3>
+      <p style="font-size:14px;color:#a5b4fc;margin:0;font-weight:500;">${subtitle}</p>
+    </div>` : ''}
+
+    ${customPause ? `<!-- Tela de Pausa Personalizada -->
+    <div id="${uniqueId}_pause" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:30;background:rgba(0,0,0,0.8);backdrop-filter:blur(3px);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;cursor:pointer;text-align:center;">
+      <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      </div>
+      <h4 style="font-size:18px;font-weight:bold;margin:0 0 4px 0;">Vídeo Pausado</h4>
+      <p style="font-size:13px;color:#cbd5e1;margin:0;">Clique para continuar assistindo</p>
+    </div>` : ''}
+
+    ${progressbar ? `<!-- Barra de Progresso Customizada -->
+    <div style="position:absolute;bottom:0;left:0;width:100%;height:6px;background:rgba(0,0,0,0.5);z-index:25;pointer-events:none;">
+      <div id="${uniqueId}_bar" style="width:0%;height:100%;background:${pbColor};transition:width 0.2s linear;"></div>
+    </div>` : ''}
+
+  </div>
+
+  ${delayEnabled ? `<!-- Botão CTA com Delay -->
+  <div id="${uniqueId}_cta" style="display:none;text-align:center;margin-top:24px;transition:all 0.5s ease;">
+    <a href="${btnUrl}" target="_blank" style="display:inline-block;width:100%;max-width:550px;padding:18px 28px;background:${btnColor};color:#fff;text-decoration:none;font-weight:900;font-size:18px;border-radius:14px;box-shadow:0 12px 25px -5px ${btnColor}80;text-transform:uppercase;letter-spacing:0.5px;${btnAnim === 'pulse' ? 'animation:tpPulse 2s infinite ease-in-out;' : ''}">
+      ${btnText}
+    </a>
+    ${btnSub ? `<p style="font-size:12px;color:#64748b;margin:8px 0 0 0;font-weight:500;">${btnSub}</p>` : ''}
+  </div>` : ''}
+</div>
+
+<style>
+@keyframes tpPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+</style>
+
+<script>
+(function() {
+  var tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  var firstScriptTag = document.getElementsByTagName('script')[0];
+  firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+  var player;
+  var isMuted = ${autoplay ? 'true' : 'false'};
+  var pitchSeconds = ${pitchSeconds};
+  var pitchShown = false;
+  var resumeStorageKey = "tp_time_${vid}";
+
+  window.onYouTubeIframeAPIReady = window.onYouTubeIframeAPIReady || function() {};
+  var oldReady = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function() {
+    if (oldReady) oldReady();
+    initTurboPlayer();
+  };
+  if (window.YT && window.YT.Player) {
+    initTurboPlayer();
+  }
+
+  function initTurboPlayer() {
+    player = new YT.Player('${uniqueId}_player', {
+      videoId: '${vid}',
+      playerVars: {
+        autoplay: ${autoplay ? 1 : 0},
+        mute: ${autoplay ? 1 : 0},
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        modestbranding: 1,
+        rel: 0,
+        showinfo: 0,
+        iv_load_policy: 3,
+        playsinline: 1
+      },
+      events: {
+        onReady: function(e) {
+          ${resume ? `var saved = localStorage.getItem(resumeStorageKey);
+          if (saved && parseFloat(saved) > 5) {
+            e.target.seekTo(parseFloat(saved));
+          }` : ''}
+          ${autoplay ? `e.target.mute(); e.target.playVideo();` : ''}
+          startLoop();
+        },
+        onStateChange: function(e) {
+          var pauseEl = document.getElementById('${uniqueId}_pause');
+          if (pauseEl) {
+            if (e.data === 2 && !isMuted) {
+              pauseEl.style.display = 'flex';
+            } else if (e.data === 1) {
+              pauseEl.style.display = 'none';
+            }
+          }
+        }
+      }
+    });
+
+    var ovl = document.getElementById('${uniqueId}_overlay');
+    if (ovl) {
+      ovl.onclick = function() {
+        ${action === 'restart' ? 'player.seekTo(0);' : ''}
+        player.unMute();
+        player.setVolume(100);
+        player.playVideo();
+        isMuted = false;
+        ovl.style.opacity = '0';
+        setTimeout(function() { ovl.style.display = 'none'; }, 300);
+      };
+    }
+
+    var shield = document.getElementById('${uniqueId}_shield');
+    var pauseEl = document.getElementById('${uniqueId}_pause');
+    if (shield && pauseEl) {
+      shield.onclick = function() {
+        if (player.getPlayerState() === 1) {
+          player.pauseVideo();
+        } else {
+          player.playVideo();
+        }
+      };
+      pauseEl.onclick = function() {
+        player.playVideo();
+        pauseEl.style.display = 'none';
+      };
+    }
+  }
+
+  function startLoop() {
+    setInterval(function() {
+      if (!player || !player.getCurrentTime) return;
+      var cur = player.getCurrentTime();
+      var dur = player.getDuration() || 1;
+
+      ${resume ? `if (cur > 0) { localStorage.setItem(resumeStorageKey, cur); }` : ''}
+
+      var bar = document.getElementById('${uniqueId}_bar');
+      if (bar) {
+        bar.style.width = ((cur / dur) * 100) + '%';
+      }
+
+      ${delayEnabled ? `if (cur >= pitchSeconds && !pitchShown) {
+        pitchShown = true;
+        var cta = document.getElementById('${uniqueId}_cta');
+        if (cta) cta.style.display = 'block';
+      }` : ''}
+    }, 400);
+  }
+})();
+<\/script>
+<!-- FIM DO TURBOPLAYER VSL -->`;
+
+      document.getElementById('embed-code-content').innerText = code;
+    }
+
+    function copyEmbedCode() {
+      const code = document.getElementById('embed-code-content').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('btn-copy-text');
+        btn.innerText = "Copiado com Sucesso!";
+        showToast("Código Embed copiado para a área de transferência!");
+        setTimeout(() => {
+          btn.innerText = "Copiar Código Completo";
+        }, 2500);
+      });
+    }
+
+    // Projects Management (Local Storage)
+    function loadSavedProjects() {
+      try {
+        const raw = localStorage.getItem('tp_saved_projects');
+        savedProjects = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        savedProjects = [];
+      }
+      document.getElementById('saved-count').innerText = savedProjects.length;
+    }
+
+    function saveProject() {
+      const name = document.getElementById('cfg-project-name').value || "Meu Vídeo VSL";
+      const project = {
+        id: 'proj_' + Date.now(),
+        name: name,
+        date: new Date().toLocaleDateString('pt-BR'),
+        url: document.getElementById('cfg-video-url').value,
+        autoplay: document.getElementById('cfg-autoplay-enabled').checked,
+        autoplayTitle: document.getElementById('cfg-autoplay-title').value,
+        autoplaySubtitle: document.getElementById('cfg-autoplay-subtitle').value,
+        delayEnabled: document.getElementById('cfg-delay-enabled').checked,
+        min: document.getElementById('cfg-delay-min').value,
+        sec: document.getElementById('cfg-delay-sec').value,
+        btnText: document.getElementById('cfg-btn-text').value,
+        btnSub: document.getElementById('cfg-btn-sub').value,
+        btnUrl: document.getElementById('cfg-btn-url').value,
+        btnColor: document.getElementById('cfg-btn-color').value,
+        antiescape: document.getElementById('cfg-antiescape').checked,
+        customPause: document.getElementById('cfg-custom-pause').checked,
+        progressbar: document.getElementById('cfg-progressbar').checked,
+        pbColor: document.getElementById('cfg-progressbar-color').value
+      };
+
+      savedProjects.unshift(project);
+      localStorage.setItem('tp_saved_projects', JSON.stringify(savedProjects));
+      document.getElementById('saved-count').innerText = savedProjects.length;
+      showToast("Configuração salva com sucesso!");
+    }
+
+    function renderSavedProjects() {
+      const list = document.getElementById('saved-projects-list');
+      if (savedProjects.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Nenhum projeto salvo ainda.<br>Clique em "Salvar Configuração" para guardar seus vídeos aqui.</p>`;
+        return;
+      }
+
+      list.innerHTML = savedProjects.map((p, idx) => `
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between hover:border-slate-700 transition">
+          <div class="overflow-hidden pr-2">
+            <h5 class="text-xs font-bold text-white truncate">${p.name}</h5>
+            <p class="text-[10px] text-slate-500">${p.date} • ${p.url.substring(0, 30)}...</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="applyProject(${idx})" class="p-1.5 rounded-lg bg-brand-600/20 text-brand-400 hover:bg-brand-600 hover:text-white transition" title="Carregar"><i data-lucide="upload" class="w-3.5 h-3.5"></i></button>
+            <button onclick="deleteProject(${idx})" class="p-1.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white transition" title="Excluir"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function applyProject(idx) {
+      const p = savedProjects[idx];
+      if (!p) return;
+
+      document.getElementById('cfg-project-name').value = p.name;
+      document.getElementById('cfg-video-url').value = p.url;
+      document.getElementById('cfg-autoplay-enabled').checked = p.autoplay;
+      document.getElementById('cfg-autoplay-title').value = p.autoplayTitle;
+      document.getElementById('cfg-autoplay-subtitle').value = p.autoplaySubtitle;
+      document.getElementById('cfg-delay-enabled').checked = p.delayEnabled;
+      document.getElementById('cfg-delay-min').value = p.min;
+      document.getElementById('cfg-delay-sec').value = p.sec;
+      document.getElementById('cfg-btn-text').value = p.btnText;
+      document.getElementById('cfg-btn-sub').value = p.btnSub;
+      document.getElementById('cfg-btn-url').value = p.btnUrl;
+      document.getElementById('cfg-btn-color').value = p.btnColor;
+      document.getElementById('cfg-antiescape').checked = p.antiescape;
+      document.getElementById('cfg-custom-pause').checked = p.customPause;
+      document.getElementById('cfg-progressbar').checked = p.progressbar;
+      document.getElementById('cfg-progressbar-color').value = p.pbColor;
+
+      setSidebarTab('settings');
+      onVideoUrlChange();
+      updatePreview();
+      showToast(`Projeto "${p.name}" carregado!`);
+    }
+
+    function deleteProject(idx) {
+      savedProjects.splice(idx, 1);
+      localStorage.setItem('tp_saved_projects', JSON.stringify(savedProjects));
+      document.getElementById('saved-count').innerText = savedProjects.length;
+      renderSavedProjects();
+      showToast("Projeto excluído.");
+    }
+
+    function clearAllProjects() {
+      if (confirm("Deseja apagar todos os projetos salvos?")) {
+        savedProjects = [];
+        localStorage.removeItem('tp_saved_projects');
+        document.getElementById('saved-count').innerText = 0;
+        renderSavedProjects();
+        showToast("Todos os projetos foram apagados.");
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    // Startup
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadSavedProjects();
+      updatePreview();
+    });
+  </script>
+</body>
+</html>
