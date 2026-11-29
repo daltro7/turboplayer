@@ -305,10 +305,11 @@
           
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">Formato:</label>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Formato / Proporção:</label>
               <select id="cfg-aspect" onchange="updatePreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
+                <option value="auto">⚡ Automático (Detectar Shorts/Padrão)</option>
                 <option value="16-9">16:9 (Horizontal / Padrão)</option>
-                <option value="9-16">9:16 (Vertical / Reels VSL)</option>
+                <option value="9-16">9:16 (Vertical / Reels & Shorts VSL)</option>
                 <option value="4-3">4:3 (Quadrado Clássico)</option>
               </select>
             </div>
@@ -733,12 +734,28 @@
 
     function onVideoUrlChange() {
       const url = document.getElementById('cfg-video-url').value;
+      const isShorts = url.includes('/shorts/') || url.includes('vertical');
+      const aspectSelect = document.getElementById('cfg-aspect');
+
+      // Auto-detect format if set to auto or when pasting shorts/horizontal
+      if (isShorts) {
+        if (aspectSelect.value !== '9-16') {
+          aspectSelect.value = '9-16';
+          showToast("⚡ Vídeo vertical (Shorts/Reels) detectado! Formato 9:16 aplicado.");
+        }
+      } else if (url.includes('watch?v=') || url.includes('youtu.be/')) {
+        if (aspectSelect.value === '9-16') {
+          aspectSelect.value = '16-9';
+          showToast("🎬 Vídeo horizontal detectado! Formato 16:9 aplicado.");
+        }
+      }
+
       const id = extractYouTubeId(url);
       if (id && id !== currentVideoId) {
         currentVideoId = id;
         initPlayer();
-        updatePreview();
       }
+      updatePreview();
     }
 
     // Dynamic UI Updates based on Config
@@ -790,14 +807,24 @@
       document.getElementById('custom-progressbar-container').style.display = showPb ? 'block' : 'none';
 
       // Aspect Ratio
-      const aspect = document.getElementById('cfg-aspect').value;
+      let aspect = document.getElementById('cfg-aspect').value;
+      if (aspect === 'auto') {
+        const url = document.getElementById('cfg-video-url').value;
+        aspect = (url.includes('/shorts/') || url.includes('vertical')) ? '9-16' : '16-9';
+      }
+
       const wrapper = document.getElementById('video-wrapper');
-      if (aspect === '16-9') {
-        wrapper.className = 'relative w-full pb-[56.25%] overflow-hidden bg-black select-none';
-      } else if (aspect === '9-16') {
-        wrapper.className = 'relative w-full pb-[177.77%] max-w-[340px] mx-auto overflow-hidden bg-black select-none';
+      const playerCard = document.getElementById('player-card');
+
+      if (aspect === '9-16') {
+        playerCard.style.maxWidth = '360px';
+        wrapper.className = 'relative w-full pb-[177.77%] overflow-hidden bg-black select-none';
       } else if (aspect === '4-3') {
+        playerCard.style.maxWidth = '720px';
         wrapper.className = 'relative w-full pb-[75%] overflow-hidden bg-black select-none';
+      } else {
+        playerCard.style.maxWidth = '100%';
+        wrapper.className = 'relative w-full pb-[56.25%] overflow-hidden bg-black select-none';
       }
 
       // Border radius
@@ -895,13 +922,27 @@
       const resume = document.getElementById('cfg-resume').checked;
       const progressbar = document.getElementById('cfg-progressbar').checked;
       const pbColor = document.getElementById('cfg-progressbar-color').value;
-      const aspect = document.getElementById('cfg-aspect').value;
-      const paddingBottom = aspect === '9-16' ? '177.77%' : (aspect === '4-3' ? '75%' : '56.25%');
+      let aspect = document.getElementById('cfg-aspect').value;
+      if (aspect === 'auto') {
+        const url = document.getElementById('cfg-video-url').value;
+        aspect = (url.includes('/shorts/') || url.includes('vertical')) ? '9-16' : '16-9';
+      }
+
+      let paddingBottom = '56.25%';
+      let containerMaxWidth = '850px';
+
+      if (aspect === '9-16') {
+        paddingBottom = '177.77%';
+        containerMaxWidth = '400px';
+      } else if (aspect === '4-3') {
+        paddingBottom = '75%';
+        containerMaxWidth = '720px';
+      }
 
       const uniqueId = 'tp_' + Math.random().toString(36).substring(2, 8);
 
       const code = `<!-- INÍCIO DO TURBOPLAYER VSL -->
-<div id="${uniqueId}_container" style="width:100%;max-width:850px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<div id="${uniqueId}_container" style="width:100%;max-width:${containerMaxWidth};margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="position:relative;width:100%;padding-bottom:${paddingBottom};background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 40px -15px rgba(0,0,0,0.7);">
     
     <!-- Video Player Instance -->
